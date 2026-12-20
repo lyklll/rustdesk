@@ -10,6 +10,12 @@
 					<!--<fire:FirewallException Id="AppEx" Name="$(var.Product) Service" Scope="any" IgnoreFailure="yes" />-->
 				</File>
 			</Component>
+			<!-- Start the tray UI for every user at logon. The startup-folder shortcut
+			     below only covers the user that ran the installer; perMachine installs
+			     used by a kiosk/auto-login account need an all-users Run entry. -->
+			<Component Id="App.RunEntry" Guid="7b474684-8a23-46c5-a698-450732863d50">
+				<RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="$(var.Product)" Type="string" Value="&quot;[INSTALLFOLDER_INNER]$(var.Product).exe&quot; --tray" KeyPath="yes" />
+			</Component>
 		</DirectoryRef>
 
 		<CustomAction Id="RemoveRuntimeGeneratedFiles.SetParam" Return="check" Property="RemoveRuntimeGeneratedFiles" Value="[INSTALLFOLDER_INNER]" />
@@ -147,6 +153,7 @@
 
 		<ComponentGroup Id="Components" Directory="INSTALLFOLDER_INNER">
 			<ComponentRef Id="App.exe" />
+			<ComponentRef Id="App.RunEntry" />
 			<ComponentRef Id="App.Desktop.Shortcut" />
 			<!--<ComponentRef Id="App.UninstallShortcut" />-->
 			<ComponentRef Id="App.StartMenu.Shortcut" />

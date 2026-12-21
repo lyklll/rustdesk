@@ -710,6 +710,12 @@ UINT __stdcall SetPropertyFromConfig(__in MSIHANDLE hInstall)
     WcaLog(LOGMSG_STANDARD, "Try read configuration, property name : \"%ls\"", szPropertyName);
 
     configValue = ReadConfig(szConfigFile, szConfigKey);
+    // A self-installed copy writes stop-service='Y' when uninstalled; that stale
+    // value must not make a fresh MSI install skip creating/starting the service.
+    if (_wcsicmp(szConfigKey, L"stop-service") == 0 && !configValue.empty()) {
+        WcaLog(LOGMSG_STANDARD, "Ignoring stale stop-service value on fresh install");
+        configValue.clear();
+    }
     MsiSetPropertyW(hInstall, szPropertyName, configValue.c_str());
 
 LExit:

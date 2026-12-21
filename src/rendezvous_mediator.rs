@@ -39,6 +39,16 @@ use crate::{
 
 type Message = RendezvousMessage;
 
+// The custom client disables settings; a stale `stop-service = 'Y'` left in the
+// user's config (for example after uninstalling a self-installed copy) must not
+// keep the host offline.
+fn stop_service_enabled() -> bool {
+    if config::is_disable_settings() {
+        return false;
+    }
+    config::option2bool("stop-service", &Config::get_option("stop-service"))
+}
+
 fn connection_meta(
     control_permissions: Option<ControlPermissions>,
     controlled_context: Option<ControlledContext>,
@@ -285,7 +295,7 @@ impl RendezvousMediator {
         }
         check_zombie();
         let server = new_server();
-        if config::option2bool("stop-service", &Config::get_option("stop-service")) {
+        if stop_service_enabled() {
             crate::test_rendezvous_server();
         }
         let server_cloned = server.clone();
@@ -307,7 +317,7 @@ impl RendezvousMediator {
             let timeout = Arc::new(RwLock::new(CONNECT_TIMEOUT));
             let conn_start_time = Instant::now();
             *SOLVING_PK_MISMATCH.lock().await = "".to_owned();
-            if !config::option2bool("stop-service", &Config::get_option("stop-service"))
+            if !stop_service_enabled()
                 && !crate::platform::installing_service()
             {
                 let mut futs = Vec::new();
@@ -1347,7 +1357,7 @@ async fn direct_server(server: ServerPtr) {
         let disabled = !option2bool(
             OPTION_DIRECT_SERVER,
             &Config::get_option(OPTION_DIRECT_SERVER),
-        ) || option2bool("stop-service", &Config::get_option("stop-service"));
+        ) || stop_service_enabled();
         if !disabled && listener.is_none() {
             port = get_direct_port();
             match hbb_common::tcp::listen_any(port as _).await {
